@@ -1,0 +1,5 @@
+// Original marker-style illustration: no external images or film assets.
+export function kingsArt() {
+  const king = (x, ink, beard) => `<g transform="translate(${x} 0)" stroke="${ink}"><path d="M15 42 11 15 26 25 36 6 46 25 60 15 57 43Z" fill="#e6c374"/><path d="M17 48Q9 66 23 80Q36 94 52 79Q65 65 56 48" fill="${beard === '#bd805e' ? beard : 'none'}"/><path d="m23 76 1 17 13 14 14-15 2-17Q36 89 23 76Z" fill="${beard}"/><path d="m24 59 1 1m22-2 1 1m-18 12q5 4 10-1M21 90Q4 94 4 122m50-33q17 7 19 32M5 121q32 8 67 0m-48-27 13 13 13-13"/></g>`;
+  return `<svg class="kings-art" viewBox="0 0 250 140" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Melchor, Gaspar y Baltasar dibujados a rotulador"><g stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${king(4, '#48566d', '#fff8e4')}${king(87, '#755345', '#c58356')}${king(170, '#4b4d65', '#bd805e')}<path d="m80 16 2-6 2 6 6 2-6 2-2 6-2-6-6-2Zm80 23 2-5 2 5 5 2-5 2-2 5-2-5-5-2Z" stroke="#b28a40" stroke-width="2"/></g></svg>`;
+}

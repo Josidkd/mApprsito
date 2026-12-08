@@ -1,0 +1,31 @@
+import { test, expect } from '@playwright/test';
+import { enter, assertFits } from './helpers.js';
+test('personal notebook wishes can be created, edited, read by another profile and deleted', async ({page}) => {
+  await enter(page); await page.getByRole('link',{name:'Abrir mi carta'}).click();
+  await expect(page.getByRole('heading',{name:'Carta a los Reyes Magos',exact:true})).toBeVisible();
+  await expect(page.getByText('Tu primera ilusión')).toBeVisible();
+  await page.getByRole('button',{name:'Añadir regalo',exact:true}).click();
+  await page.getByLabel('Nombre del regalo').fill('Libro de invierno'); await page.getByLabel('Notas').fill('Ilustrado'); await page.getByLabel('Enlace').fill('https://example.com/book');
+  await page.getByRole('button',{name:'Guardar regalo'}).click();
+  await expect(page.getByRole('heading',{name:'Libro de invierno'})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Ver enlace del regalo'})).toHaveAttribute('rel','noopener noreferrer');
+  await page.getByRole('button',{name:'Editar Libro de invierno'}).click();
+  await page.getByLabel('Nombre del regalo').fill('<b>Bufanda</b>'); await page.getByRole('button',{name:'Guardar regalo'}).click();
+  await expect(page.getByRole('heading',{name:'<b>Bufanda</b>'})).toBeVisible(); expect(await page.locator('.wish-item b').count()).toBe(0);
+  await page.getByRole('tab',{name:'Carta de Sam'}).click(); await expect(page.getByRole('button',{name:'Añadir regalo',exact:true})).toHaveCount(0);
+  await page.locator('#active-profile').selectOption('sam'); await page.getByRole('tab',{name:'Carta de Álex'}).click();
+  await expect(page.getByRole('heading',{name:'<b>Bufanda</b>'})).toBeVisible(); await expect(page.getByRole('button',{name:/Editar /})).toHaveCount(0);
+  await page.locator('#active-profile').selectOption('alex'); await page.getByRole('tab',{name:'Mi carta',exact:true}).click();
+  await page.reload(); await expect(page.getByRole('heading',{name:'<b>Bufanda</b>'})).toBeVisible();
+  await page.getByRole('button',{name:'Editar <b>Bufanda</b>'}).click(); await page.getByLabel('Nombre del regalo').fill('Cancelar cambio'); await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'<b>Bufanda</b>'})).toBeVisible();
+  await page.getByRole('button',{name:'Eliminar <b>Bufanda</b>'}).click(); await page.getByRole('button',{name:'Sí, eliminar'}).click();
+  await expect(page.getByText('Tu primera ilusión')).toBeVisible();
+  await page.getByRole('button',{name:'Añadir regalo',exact:true}).click(); await page.getByLabel('Nombre del regalo').fill('Solo nombre'); await page.getByRole('button',{name:'Guardar regalo'}).click();
+  await expect(page.getByRole('heading',{name:'Solo nombre'})).toBeVisible(); await assertFits(page);
+});
+test('unsafe gift URL is rejected without losing form contents',async({page})=>{
+  await enter(page); await page.goto('/#reyes'); await page.getByRole('button',{name:'Añadir regalo',exact:true}).click();
+  await page.getByLabel('Nombre del regalo').fill('Regalo'); await page.getByLabel('Enlace').fill('javascript:alert(1)'); await page.getByRole('button',{name:'Guardar regalo'}).click();
+  await expect(page.getByRole('dialog')).toBeVisible(); await expect(page.getByRole('alert')).toContainText('HTTP'); await expect(page.getByLabel('Nombre del regalo')).toHaveValue('Regalo');
+});

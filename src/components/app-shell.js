@@ -1,5 +1,5 @@
 import { escapeHTML as esc, icon, confirmDialog, toast, showError } from '../lib/dom.js';
-const routes = [['inicio', 'Inicio', 'home'], ['calendario', 'Calendario', 'calendar'], ['tareas', 'Tareas', 'tasks'], ['recetas', 'Recetas', 'recipes'], ['cuentas', 'Cuentas', 'wallet']];
+const routes = [['inicio', 'Inicio', 'home'], ['calendario', 'Calendario', 'calendar'], ['tareas', 'Tareas', 'tasks'], ['recetas', 'Recetas', 'recipes'], ['cuentas', 'Cuentas', 'wallet'], ['reyes', 'Carta a los Reyes Magos', 'spark']];
 export class AppShell extends HTMLElement {
   set store(value) { this._store = value; this.unsubscribe = value.subscribe(() => this.sync()); this.onRoute = () => this.sync(true); window.addEventListener('hashchange', this.onRoute); this.sync(); }
   disconnectedCallback() { this.unsubscribe?.(); window.removeEventListener('hashchange', this.onRoute); }
@@ -37,7 +37,7 @@ export class AppShell extends HTMLElement {
       document.querySelector('dialog')?.close(); this.route = route;
       this.querySelectorAll('[data-route]').forEach(a => { if (a.dataset.route === route) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
       this.querySelector('#route-name').textContent = routes.find(([r]) => r === route)[1];
-      const tag = { inicio: 'app-dashboard', calendario: 'app-calendar', tareas: 'app-tasks', recetas: 'app-recipes', cuentas: 'app-accounts' }[route];
+      const tag = { inicio: 'app-dashboard', calendario: 'app-calendar', tareas: 'app-tasks', recetas: 'app-recipes', cuentas: 'app-accounts', reyes: 'app-wishes' }[route];
       const view = document.createElement(tag); this.querySelector('#main-content').replaceChildren(view);
       if (customElements.get(tag)) view.store = this._store;
       else view.innerHTML = '<h1>Esta sección estará lista enseguida.</h1>';
