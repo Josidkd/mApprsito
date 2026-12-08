@@ -5,6 +5,7 @@ import './views/recipes.css';
 import './views/accounts.css';
 import './views/wishes.css';
 import './views/wishes.js';
+import './christmas.css';
 import { getRuntimeConfig } from './config/runtime.js';
 const config = getRuntimeConfig();
 document.querySelector('marsito-app').dataset.mode = config.mode;
