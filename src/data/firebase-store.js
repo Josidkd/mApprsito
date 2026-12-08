@@ -4,9 +4,10 @@ import { createEvent, setAttendance, addComment } from '../firebase/events.js';
 import { createTask, toggleTask } from '../firebase/tasks.js';
 import { createRecipe, setMenu } from '../firebase/recipes.js';
 import { addExpense, settleCycle, historyPage, cycleExpenses } from '../firebase/accounts.js';
+import { createWish, updateWish, deleteWish } from '../firebase/wishes.js';
 import { getBalanceFromPaid } from '../lib/money.js';
-const actions = { 'expense/add': addExpense, 'expense/settle': settleCycle, 'recipe/add': createRecipe, 'menu/set': setMenu, 'event/add': createEvent, 'event/attendance': setAttendance, 'event/comment': addComment, 'task/add': createTask, 'task/toggle': toggleTask };
-const dataFields = () => ({ profiles: [], activeProfileId: null, events: [], tasks: [], recipes: [], menu: {}, expenses: [], settlements: [], currentCycle: null, historyHasMore: false });
+const actions = { 'wish/add': createWish, 'wish/update': updateWish, 'wish/delete': deleteWish, 'expense/add': addExpense, 'expense/settle': settleCycle, 'recipe/add': createRecipe, 'menu/set': setMenu, 'event/add': createEvent, 'event/attendance': setAttendance, 'event/comment': addComment, 'task/add': createTask, 'task/toggle': toggleTask };
+const dataFields = () => ({ profiles: [], activeProfileId: null, events: [], tasks: [], recipes: [], wishes: [], menu: {}, expenses: [], settlements: [], currentCycle: null, historyHasMore: false });
 export function firebaseError(error) {
   if (error.code === 'permission-denied') return new Error('No tienes permiso para esta operación. Revisa tu autorización.');
   if (error.code === 'resource-exhausted') return new Error('Se ha alcanzado la cuota de Firebase. Inténtalo más tarde.');
@@ -79,7 +80,7 @@ export function createFirebaseStore({ auth, db, spaceId = 'marsito', online = ()
         if (cycleId !== config.activeCycleId) watchCycle(config.activeCycleId, epoch);
         notify();
       }, error => failure(error, epoch, access)));
-      for (const kind of ['events', 'tasks', 'recipes', 'menu']) collectionWatch(kind, epoch);
+      for (const kind of ['events', 'tasks', 'recipes', 'menu', 'wishes']) collectionWatch(kind, epoch);
     } catch (error) { failure(error, epoch, access); }
   };
   const onSession = async user => {

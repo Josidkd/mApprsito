@@ -48,7 +48,7 @@ service cloud.firestore {
           && after.count == before.count + 1 && after.paidA + after.paidB <= 9007199254740991;
       }
       match /{kind}/{id} {
-        allow read: if kind in ['events', 'tasks', 'recipes', 'menu', 'cycles'] && isMember(spaceId);
+        allow read: if kind in ['events', 'tasks', 'recipes', 'menu', 'cycles', 'wishes'] && isMember(spaceId);
       }
       match /events/{eventId} {
         allow create: if isMember(spaceId) && authored(request.resource.data)
@@ -72,6 +72,17 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['profileId','createdAt','title','description','done'])
           && nonempty(request.resource.data.title, 150) && nonempty(request.resource.data.description, 3000) && request.resource.data.done == false;
         allow update: if isMember(spaceId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']) && request.resource.data.done is bool;
+      }
+      function validWish(data) {
+        return data.keys().hasOnly(['profileId','createdAt','title','notes','url'])
+          && nonempty(data.title, 160) && data.notes is string && data.notes.size() <= 2000 && validURL(data.url);
+      }
+      match /wishes/{wishId} {
+        allow create: if isMember(spaceId) && authored(request.resource.data) && validWish(request.resource.data);
+        allow update: if isMember(spaceId) && resource.data.profileId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','notes','url'])
+          && validWish(request.resource.data);
+        allow delete: if isMember(spaceId) && resource.data.profileId == request.auth.uid;
       }
       match /recipes/{recipeId} {
         allow create: if isMember(spaceId) && authored(request.resource.data)
