@@ -1,4 +1,5 @@
 import { seed } from './seed.js';
+import { validateWish } from '../lib/wishes.js';
 import { dateKey, validDate } from '../lib/date.js';
 import { parseCents, getBalance } from '../lib/money.js';
 export const STORAGE_KEY = 'marsito.demo.v1';
@@ -38,6 +39,10 @@ function validState(s) {
   if (!s.menu || typeof s.menu !== 'object' || Array.isArray(s.menu)) return false;
   const base = x => x && typeof x.id === 'string' && profile(x.profileId);
   const expense = x => base(x) && typeof x.concept === 'string' && Number.isSafeInteger(x.cents) && x.cents > 0 && validDate(x.date);
+  if (!Array.isArray(s.wishes) || !s.wishes.every(w => {
+    try { return base(w) && typeof w.createdAt === 'string' && Number.isFinite(Date.parse(w.createdAt)) && JSON.stringify(validateWish(w)) === JSON.stringify({ title: w.title, notes: w.notes, url: w.url }); }
+    catch { return false; }
+  })) return false;
   return s.events.every(x => base(x) && typeof x.title === 'string' && validDate(x.date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) && typeof x.description === 'string' && x.attendance && typeof x.attendance === 'object' && Array.isArray(x.comments) && x.comments.every(c => base(c) && typeof c.text === 'string'))
     && s.tasks.every(x => base(x) && typeof x.title === 'string' && typeof x.description === 'string' && typeof x.done === 'boolean')
     && s.recipes.every(x => base(x) && typeof x.title === 'string' && Array.isArray(x.ingredients) && x.ingredients.every(i => typeof i === 'string') && typeof x.instructions === 'string')
@@ -49,7 +54,7 @@ export function createStore(storage) {
   let state = seed(); const listeners = new Set();
   try {
     const raw = storage.getItem(STORAGE_KEY);
-    if (raw) { const saved = JSON.parse(raw); if (!validState(saved)) throw Error('invalid'); state = { ...saved, storageWarning: '' }; }
+    if (raw) { const saved = JSON.parse(raw); if (saved && !Object.hasOwn(saved, 'wishes')) saved.wishes = []; if (!validState(saved)) throw Error('invalid'); state = { ...saved, storageWarning: '' }; }
   } catch { state.storageWarning = 'No se pudieron leer los datos guardados. Mostramos una nueva demostración.'; }
   function save(next) {
     try { storage.setItem(STORAGE_KEY, JSON.stringify({ ...next, storageWarning: '' })); }
@@ -90,6 +95,15 @@ export function createStore(storage) {
           if (!validDate(payload.date) || !['lunch', 'dinner'].includes(payload.slot)) throw new Error('Revisa el día y el turno del menú.');
           if (payload.recipeId) find(next.recipes, payload.recipeId);
           next.menu[payload.date] ??= {}; next.menu[payload.date][payload.slot] = payload.recipeId || ''; break;
+        }
+        case 'wish/add': next.wishes.push({ ...validateWish(payload), id: id(), profileId, createdAt: new Date().toISOString() }); break;
+        case 'wish/update':
+        case 'wish/delete': {
+          const wish = find(next.wishes, payload.id);
+          if (wish.profileId !== profileId) throw new Error('Solo puedes modificar tu carta.');
+          if (type === 'wish/update') Object.assign(wish, validateWish(payload));
+          else next.wishes = next.wishes.filter(w => w.id !== payload.id);
+          break;
         }
         case 'expense/add': next.expenses.push({ id: id(), profileId, concept: required(payload.concept, 'El concepto'), cents: parseCents(payload.amount), date: dateKey() }); break;
         case 'expense/settle': {

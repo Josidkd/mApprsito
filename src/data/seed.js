@@ -5,6 +5,7 @@ export function seed() {
     version: 1,
     profiles: [{ id: 'alex', name: 'Álex', color: 'coral' }, { id: 'sam', name: 'Sam', color: 'sage' }],
     activeProfileId: null,
+    wishes: [],
     events: [
       { id: 'picnic', title: 'Un picnic sin prisas', date: shiftDay(today, 2), time: '13:30', description: 'Algo rico, una manta y un ratito al aire libre. ¡Nos vemos en el parque!', image: '', info: '', profileId: 'alex', attendance: { alex: 'yes' }, comments: [{ id: 'c1', profileId: 'sam', text: 'Yo llevo el postre 🍓', createdAt: new Date().toISOString() }] },
       { id: 'cine', title: 'Noche de cine en casa', date: today, time: '21:00', description: 'Elegimos peli y preparamos palomitas.', image: '', info: '', profileId: 'sam', attendance: {}, comments: [] }
