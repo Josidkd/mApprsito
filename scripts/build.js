@@ -9,10 +9,15 @@ export async function build({ mode = 'firebase', outdir = 'dist' } = {}) {
   const output = resolve(outdir);
   await mkdir(resolve(output, 'assets'), { recursive: true });
   await bundle({ entryPoints: ['src/app.js'], bundle: true, outfile: resolve(output, 'assets/app.js'), format: 'esm', target: ['chrome100'], minify: true, define: { __MARSITO_MODE__: JSON.stringify(mode) }, legalComments: 'none' });
-  await copyFile('index.html', resolve(output, 'index.html'));
-  await copyFile('favicon.svg', resolve(output, 'favicon.svg'));
   const hashes = {};
-  for (const file of PUBLIC_FILES) hashes[file] = createHash('sha256').update(await readFile(resolve(output, file))).digest('hex');
+  let html = await readFile('index.html', 'utf8');
+  for (const file of ['assets/app.js', 'assets/app.css']) {
+    hashes[file] = createHash('sha256').update(await readFile(resolve(output, file))).digest('hex');
+    html = html.replace(`/${file}`, `/${file}?v=${hashes[file]}`);
+  }
+  await writeFile(resolve(output, 'index.html'), html);
+  await copyFile('favicon.svg', resolve(output, 'favicon.svg'));
+  for (const file of ['index.html', 'favicon.svg']) hashes[file] = createHash('sha256').update(await readFile(resolve(output, file))).digest('hex');
   await writeFile(resolve(output, 'build-info.json'), JSON.stringify({ mode, projectId: mode === 'emulator' ? 'demo-marsito-beta' : mode === 'firebase' ? 'marsito-beta' : null, hashes }));
   return output;
 }

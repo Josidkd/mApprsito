@@ -34,6 +34,23 @@ test('build publishes only public generated assets and rejects invalid modes', a
   assert.match(await (await fetch(url + '/assets/app.js')).text(), /./);
   await assert.rejects(build({ mode: 'unknown', outdir: dir }));
 });
+test('a fresh page bypasses cached legacy CSS and JavaScript with content-versioned resource URLs', async t => {
+  const { url } = await fixture(t, 'demo');
+  const browser = await chromium.launch(); t.after(() => browser.close());
+  const page = await browser.newPage();
+  // Model an existing mobile cache that still holds the pre-Christmas URLs.
+  await page.route('**/assets/app.css', route => route.fulfill({ contentType: 'text/css', body: 'body{background:#fff}' }));
+  await page.route('**/assets/app.js', route => route.fulfill({ contentType: 'text/javascript', body: 'document.body.innerHTML="<h1>Versión antigua</h1>"' }));
+  await page.goto(url);
+  assert.equal(await page.getByRole('heading', { name: 'Versión antigua' }).count(), 0);
+  assert.equal(await page.locator('body').evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(24, 45, 50)');
+  await page.getByRole('button', { name: 'Entrar como Álex' }).click();
+  assert.equal(await page.locator('nav a[href="#reyes"]').count(), 1);
+  for (const resource of await page.locator('script[src],link[rel="stylesheet"]').evaluateAll(es => es.map(e => e.src || e.href))) {
+    assert.match(new URL(resource).searchParams.get('v') || '', /^[a-f0-9]{64}$/);
+    assert.equal((await fetch(resource)).status, 200);
+  }
+});
 test('demo is an explicit build; emulator builds target only the demo project', async t => {
   const { url } = await fixture(t, 'demo');
   const browser = await chromium.launch(); t.after(() => browser.close());
