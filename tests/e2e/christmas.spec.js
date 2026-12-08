@@ -4,6 +4,8 @@ test('Christmas theme covers access, all sections and dialogs without horizontal
   await page.goto('/');
   expect(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor)).toBe('rgb(24, 45, 50)');
   await enter(page);
+  if (test.info().project.name === 'mobile') await page.setViewportSize({width:375,height:812});
+  await page.evaluate(() => document.querySelector('marsito-app')._store.dispatch('register', {profileId:'alex', name:'Un nombre de participante bastante largo'}));
   for(const route of ['inicio','calendario','tareas','recetas','cuentas','reyes']) {
     await page.getByRole('navigation',{name:'Principal'}).locator(`a[href="#${route}"]`).click();
     await expect(page.locator('main h1')).toBeVisible(); await assertFits(page);

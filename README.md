@@ -1,4 +1,13 @@
-# Marsito App · beta_0.2
+# Marsito App · beta_0.2 · edición Navidad
+
+## Rama temporal `bbeta_0.2_navidad`
+
+Esta rama añade **Carta a los Reyes Magos** y un tema navideño pixel art global. Cada miembro tiene su lista de regalos (nombre, notas y enlace HTTP/HTTPS opcionales); solo puede modificar la suya y puede leer las de los demás miembros autorizados. Firebase guarda los regalos en `spaces/{spaceId}/wishes`, sin mezclar ejemplos demo con producción.
+
+La carta imita papel de cuaderno con dibujos originales de los Reyes Magos. Las luces parpadean suavemente; con «reducir movimiento» quedan fijas. El modo demo sigue siendo local (`npm start`); para Firebase real, `npm run start:beta`.
+
+**No está publicada por crear la rama.** Para usarla en la web real hacen falta el build navideño y sus reglas de Firestore; publicar requiere autorización explícita. No se integra automáticamente en `beta_0.2`. Retirar la edición no borra los regalos de Firebase: no hay caducidad ni borrado automático. Sin reservas, compras ni pagos.
+
 
 Aplicación compartida para dos personas en **HTML5, CSS, JavaScript vanilla y Web Components**. Incluye calendario, tareas, recetas/menú semanal y cuentas con liquidaciones. La rama `beta_0.1` conserva la maqueta; `beta_0.2` añade Firebase Auth, Firestore y configuración de Hosting.
 
@@ -70,7 +79,7 @@ npm audit --omit=dev
 
 Las pruebas con emuladores se niegan a usar un proyecto real. Cubren autorizaciones, suplantación, validación, cierre de sesión/revocación, sincronización, carreras de liquidación y gasto, formularios pendientes/errores y navegador móvil/escritorio. La recepción real de correos y el despliegue requieren verificación controlada adicional.
 
-El SDK Firebase incluye una dependencia Node grpc antigua; se fija `@grpc/grpc-js` corregido para evitar sus avisos de seguridad. Revisar auditorías de herramientas de desarrollo por separado; no aplicar `npm audit fix --force` sin analizarlo, porque puede proponer degradaciones incompatibles.
+El SDK Firebase incluye una dependencia Node grpc antigua; se fija `@grpc/grpc-js` corregido para evitar sus avisos de seguridad. En esta edición se actualizan también `websocket-driver` y `cross-spawn` a versiones compatibles corregidas. La auditoría completa aún detecta avisos en herramientas de desarrollo de Firebase CLI (incluido uno alto en `tar` que requiere evaluar un cambio mayor); no están incluidos en el frontend y no se deben procesar archivos de terceros no confiables con esas herramientas. Revisar auditorías de herramientas de desarrollo por separado; no aplicar `npm audit fix --force` sin analizarlo, porque puede proponer degradaciones incompatibles.
 
 ## Estructura
 
