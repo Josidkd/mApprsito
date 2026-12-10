@@ -1,5 +1,5 @@
 import { doc, collection, serverTimestamp, getDocsFromServer, getDocFromServer, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
-import { assertUnchanged } from '../data/editing.js';
+import { assertUnchanged, expenseEditRetryable } from '../data/editing.js';
 import { parseCents } from '../lib/money.js';
 import { dateKey } from '../lib/date.js';
 import { text } from '../data/validation.js';
@@ -62,7 +62,7 @@ export async function updateExpense(context, { id, expectedCycleId, expected, co
       if (root.data()?.activeCycleId !== expectedCycleId || cycle.data()?.status !== 'open') throw closed();
       if (!expense.exists()) throw new Error('No se encontró el gasto.');
       assertUnchanged('expense', expense.data(), expected);
-      if (attempt === 4 || ['count','paidA','paidB','lastExpenseId'].every(key => cycle.data()[key] === observed[key])) throw error;
+      if (!expenseEditRetryable(observed, cycle.data(), attempt)) throw error;
     }
   }
 }

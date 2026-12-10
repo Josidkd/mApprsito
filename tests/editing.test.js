@@ -35,6 +35,13 @@ test('event comments/attendance and recipe menu references survive content edits
   const recipe=s.getState().recipes[0];s.dispatch('recipe/update',{...recipe,title:'Pasta nueva',expected:{title:recipe.title,ingredients:recipe.ingredients,instructions:recipe.instructions,image:recipe.image,info:recipe.info}});
   assert.equal(s.getState().menu[dateKey()].lunch,'r1');
 });
+test('exhausted expense contention is a retry conflict rather than an authorization failure', async () => {
+  const { expenseEditRetryable } = await import('../src/data/editing.js');
+  const previous = { count: 1, paidA: 3000, paidB: 0, lastExpenseId: 'original' };
+  assert.throws(() => expenseEditRetryable(previous, { ...previous, count: 2, paidB: 100 }, 4), error => error.code === 'edit-conflict');
+  assert.equal(expenseEditRetryable(previous, { ...previous, paidB: 100 }, 0), true);
+  assert.equal(expenseEditRetryable(previous, { ...previous }, 0), false);
+});
 test('invalid updates do not change state and closed expenses cannot be edited',()=>{
   const s=setup();const t=s.getState().tasks[0],expected={title:t.title,description:t.description};
   assert.throws(()=>s.dispatch('task/update',{id:t.id,title:' ',description:'X',expected}));assert.equal(s.getState().tasks[0].title,t.title);
