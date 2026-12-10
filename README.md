@@ -4,7 +4,7 @@
 
 Esta rama añade **Carta a los Reyes Magos** y un tema navideño pixel art global. Cada miembro tiene su lista de regalos (nombre, notas y enlace HTTP/HTTPS opcionales); solo puede modificar la suya y puede leer las de los demás miembros autorizados. Firebase guarda los regalos en `spaces/{spaceId}/wishes`, sin mezclar ejemplos demo con producción.
 
-La carta imita papel de cuaderno con dibujos originales de los Reyes Magos. Las luces parpadean suavemente; con «reducir movimiento» quedan fijas. El modo demo sigue siendo local (`npm start`); para Firebase real, `npm run start:beta`.
+La carta imita papel de cuaderno con la ilustración de los Reyes Magos proporcionada por el propietario. El logo y la ilustración se guardan optimizados en `src/assets/marsito-logo.webp` y `src/assets/reyes-magos.webp`, conservando transparencia y proporciones; el icono del navegador usa la M del logo. Se incluyen dentro del bundle versionado, sin depender de las rutas locales de Descargas. Las luces parpadean suavemente; con «reducir movimiento» quedan fijas. El modo demo sigue siendo local (`npm start`); para Firebase real, `npm run start:beta`.
 
 **No está publicada por crear la rama.** Para usarla en la web real hacen falta el build navideño y sus reglas de Firestore; publicar requiere autorización explícita. No se integra automáticamente en `beta_0.2`. Retirar la edición no borra los regalos de Firebase: no hay caducidad ni borrado automático. Sin reservas, compras ni pagos.
 
