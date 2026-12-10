@@ -116,14 +116,33 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['lunch','dinner']) && request.resource.data.keys().hasAll(['lunch','dinner'])
           && recipeExists(request.resource.data.lunch) && recipeExists(request.resource.data.dinner);
       }
+      function expenseEdited(cycleId, before, after) {
+        let expenseId = after.lastExpenseId;
+        let previous = get(expensePath(cycleId, expenseId)).data;
+        let next = getAfter(expensePath(cycleId, expenseId)).data;
+        let isA = get(spacePath(spaceId)).data.profiles[0].id == request.auth.uid;
+        let delta = next.cents - previous.cents;
+        return before.status == 'open' && get(spacePath(spaceId)).data.activeCycleId == cycleId
+          && after.diff(before).affectedKeys().hasOnly(['paidA','paidB','lastExpenseId'])
+          && expenseId is string && expenseId.matches('[A-Za-z0-9_-]{1,128}')
+          && previous.profileId == request.auth.uid
+          && next.diff(previous).affectedKeys().hasOnly(['concept','cents'])
+          && nonempty(next.concept, 150) && next.cents is int && next.cents > 0 && next.cents <= 100000000
+          && after.paidA == before.paidA + (isA ? delta : 0) && after.paidB == before.paidB + (isA ? 0 : delta)
+          && after.paidA >= 0 && after.paidB >= 0 && after.paidA + after.paidB <= 9007199254740991;
+      }
       match /cycles/{cycleId} {
         allow create: if isMember(spaceId) && emptyCycle(request.resource.data)
           && get(spacePath(spaceId)).data.activeCycleId != cycleId && getAfter(spacePath(spaceId)).data.activeCycleId == cycleId
           && closedTogether(get(spacePath(spaceId)).data.activeCycleId, get(cyclePath(get(spacePath(spaceId)).data.activeCycleId)).data, getAfter(cyclePath(get(spacePath(spaceId)).data.activeCycleId)).data);
-        allow update: if isMember(spaceId) && (incremented(cycleId, resource.data, request.resource.data) || closedTogether(cycleId, resource.data, request.resource.data));
+        allow update: if isMember(spaceId) && (incremented(cycleId, resource.data, request.resource.data) || closedTogether(cycleId, resource.data, request.resource.data) || expenseEdited(cycleId, resource.data, request.resource.data));
       }
       match /cycles/{cycleId}/expenses/{expenseId} {
         allow read: if isMember(spaceId);
+        allow update: if isMember(spaceId) && resource.data.profileId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['concept','cents'])
+          && getAfter(cyclePath(cycleId)).data.lastExpenseId == expenseId
+          && expenseEdited(cycleId, get(cyclePath(cycleId)).data, getAfter(cyclePath(cycleId)).data);
         allow create: if isMember(spaceId) && authored(request.resource.data)
           && request.resource.data.keys().hasOnly(['profileId','createdAt','concept','cents','date'])
           && nonempty(request.resource.data.concept, 150) && validDate(request.resource.data.date)

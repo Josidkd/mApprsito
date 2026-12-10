@@ -1,4 +1,5 @@
 import { doc, collection, serverTimestamp, getDocsFromServer, getDocFromServer, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
+import { assertUnchanged } from '../data/editing.js';
 import { parseCents } from '../lib/money.js';
 import { dateKey } from '../lib/date.js';
 import { text } from '../data/validation.js';
@@ -30,6 +31,38 @@ export async function addExpense(context, { concept, amount }, operationId) {
       const root = await getDocFromServer(doc(context.db, 'spaces', context.spaceId));
       const fresh = await getDocFromServer(entityRef(context, 'cycles', root.data().activeCycleId));
       if (fresh.id === observed.id && ['status', 'count', 'paidA', 'paidB'].every(key => fresh.data()[key] === observed[key])) throw error;
+    }
+  }
+}
+export async function updateExpense(context, { id, expectedCycleId, expected, concept, amount }) {
+  const cents = parseCents(amount), title = text(concept, 150, 'El concepto');
+  const cycleRef = entityRef(context, 'cycles', expectedCycleId);
+  entityRef(context, 'tasks', id); // Apply the shared identifier guard before building the nested path.
+  const expenseRef = doc(cycleRef, 'expenses', id), rootRef = doc(context.db, 'spaces', context.spaceId);
+  const closed = () => Object.assign(new Error('Ese ciclo ya se liquidó. Reabre las cuentas para revisar los datos.'), { code: 'cycle-changed' });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let observed;
+    try { return await onlineTransaction(context, async tx => {
+      const root = await tx.get(rootRef), cycle = await tx.get(cycleRef), expense = await tx.get(expenseRef);
+      if (root.data()?.activeCycleId !== expectedCycleId || cycle.data()?.status !== 'open') throw closed();
+      if (!expense.exists()) throw new Error('No se encontró el gasto.');
+      const current = expense.data();
+      if (current.profileId !== context.uid) throw new Error('Solo el creador puede editar este gasto.');
+      assertUnchanged('expense', current, expected);
+      observed = cycle.data();
+      if (current.cents === cents && current.concept === title) return;
+      const key = root.data().profiles[0].id === context.uid ? 'paidA' : 'paidB';
+      tx.update(expenseRef, { concept: title, cents });
+      tx.update(cycleRef, { [key]: observed[key] + cents - current.cents, lastExpenseId: id });
+    }); } catch (error) {
+      if (!observed || error.code !== 'permission-denied') throw error;
+      // A stale transaction may be denied before a version conflict is reported.
+      // Fresh authorized reads distinguish content/cycle conflicts from real revocation.
+      const root = await getDocFromServer(rootRef), cycle = await getDocFromServer(cycleRef), expense = await getDocFromServer(expenseRef);
+      if (root.data()?.activeCycleId !== expectedCycleId || cycle.data()?.status !== 'open') throw closed();
+      if (!expense.exists()) throw new Error('No se encontró el gasto.');
+      assertUnchanged('expense', expense.data(), expected);
+      if (attempt === 4 || ['count','paidA','paidB','lastExpenseId'].every(key => cycle.data()[key] === observed[key])) throw error;
     }
   }
 }
