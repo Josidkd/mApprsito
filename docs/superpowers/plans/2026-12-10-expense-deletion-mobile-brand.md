@@ -7,6 +7,13 @@
 **Tech Stack:** JavaScript, Web Components, CSS, Firebase Auth/Firestore, Node test runner, Playwright y emuladores.
 **Spec:** `docs/superpowers/specs/2026-12-10-expense-deletion-mobile-brand-design.md`
 
+## Estado de ejecución
+- [x] Task 1 — 7974394: borrado atómico, permisos y carreras.
+- [x] Task 2 — 28e97fd: confirmación y sincronización de UI.
+- [x] Task 3 — abc03c9: logo móvil y theme-color.
+
+Verificación final: 169 pruebas, build/auditoría de producción/diff-check correctos. La revisión propia y las decisiones están en `docs/superpowers/reviews/2026-12-10-expense-deletion-mobile-brand.md`. Checklists inferiores conservan el procedimiento original. Sin push, merge ni despliegue.
+
 ## Global Constraints
 - Rama `bbeta_0.2_navidad`; no nueva rama, merge, push o despliegue no solicitados.
 - Solo creador puede borrar gastos del ciclo actual abierto; historia liquidada inmutable.
