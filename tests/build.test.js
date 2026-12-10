@@ -27,6 +27,20 @@ test('firebase build cannot enter demo or turn on emulators through URL paramete
   const manifest = JSON.parse(await readFile(join(dir, 'build-info.json'), 'utf8'));
   assert.equal(manifest.projectId, 'marsito-beta'); assert.equal(manifest.mode, 'firebase');
 });
+test('the requested browser chrome theme color matches the actual app background in a real build', async t => {
+  const { url } = await fixture(t, 'firebase');
+  const browser = await chromium.launch(); t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.route(/googleapis\.com|firebaseio\.com/, route => route.abort());
+  await page.goto(url);
+  assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#182d32');
+  const colors = await page.evaluate(() => {
+    const probe = document.createElement('span'); probe.style.color = document.querySelector('meta[name="theme-color"]').content; document.body.append(probe);
+    const requested = getComputedStyle(probe).color; probe.remove();
+    return { requested, background: getComputedStyle(document.body).backgroundColor };
+  });
+  assert.equal(colors.requested, colors.background);
+});
 test('build publishes only public generated assets and rejects invalid modes', async t => {
   const { dir, url } = await fixture(t, 'firebase');
   assert.deepEqual((await readdir(dir)).sort(), ['assets', 'build-info.json', 'favicon.svg', 'index.html']);

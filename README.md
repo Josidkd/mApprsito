@@ -16,9 +16,14 @@ Aplicación compartida para dos personas en **HTML5, CSS, JavaScript vanilla y W
 - Cada miembro puede **editar solo los eventos, recetas, tareas y gastos que creó**. Los botones «Editar» abren los datos actuales; cancelar no cambia nada.
 - Cualquier miembro puede **marcar o desmarcar cualquier tarea**, aunque la marcara el otro. Editar título/descripción no cambia su estado.
 - Los eventos conservan comentarios/asistencia y las recetas mantienen sus asignaciones al menú.
+- Cada miembro puede **eliminar sus gastos del ciclo actual abierto**, con confirmación de concepto e importe. Se recalculan juntos las aportaciones, el saldo y el número de gastos; si cambia el gasto o se liquida el ciclo mientras confirmas, se rechaza el borrado. No hay papelera ni recuperación automática. Borrar el último gasto deja el ciclo abierto a cero.
 - Los gastos permiten corregir concepto e importe solo en el ciclo actual abierto. El saldo se recalcula atómicamente; pagador, fecha y número de gastos no cambian. **El historial liquidado no es editable**.
 - Si el mismo contenido cambia en otra sesión mientras editas, se avisa sin sobrescribirlo ni perder el formulario. Cancela y reabre para revisar la versión actual. Una liquidación desde otra sesión también impide guardar un gasto del ciclo ya cerrado.
 - Estas mejoras requieren publicar el build y las reglas de esta rama. Un commit local no modifica la web alojada.
+
+## Logo y navegador móvil
+
+El logo aparece centrado en el acceso móvil y en la barra superior al iniciar sesión; conserva perfil, botón Salir y navegación inferior. En escritorio se mantiene en la barra lateral. La metadata `theme-color` solicita `#182d32`, el verde oscuro predominante, para la barra del navegador. La decisión final depende del navegador y del modo utilizado; no se garantiza que incógnito, iOS u otros navegadores lo respeten.
 
 ## Tres modos separados
 
