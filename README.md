@@ -11,6 +11,15 @@ La carta imita papel de cuaderno con dibujos originales de los Reyes Magos. Las 
 
 Aplicación compartida para dos personas en **HTML5, CSS, JavaScript vanilla y Web Components**. Incluye calendario, tareas, recetas/menú semanal y cuentas con liquidaciones. La rama `beta_0.1` conserva la maqueta; `beta_0.2` añade Firebase Auth, Firestore y configuración de Hosting.
 
+## Edición de contenido existente
+
+- Cada miembro puede **editar solo los eventos, recetas, tareas y gastos que creó**. Los botones «Editar» abren los datos actuales; cancelar no cambia nada.
+- Cualquier miembro puede **marcar o desmarcar cualquier tarea**, aunque la marcara el otro. Editar título/descripción no cambia su estado.
+- Los eventos conservan comentarios/asistencia y las recetas mantienen sus asignaciones al menú.
+- Los gastos permiten corregir concepto e importe solo en el ciclo actual abierto. El saldo se recalcula atómicamente; pagador, fecha y número de gastos no cambian. **El historial liquidado no es editable**.
+- Si el mismo contenido cambia en otra sesión mientras editas, se avisa sin sobrescribirlo ni perder el formulario. Cancela y reabre para revisar la versión actual. Una liquidación desde otra sesión también impide guardar un gasto del ciclo ya cerrado.
+- Estas mejoras requieren publicar el build y las reglas de esta rama. Un commit local no modifica la web alojada.
+
 ## Tres modos separados
 
 | Modo | Comando | Datos |

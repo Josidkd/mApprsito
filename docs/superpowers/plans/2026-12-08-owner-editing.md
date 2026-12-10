@@ -7,6 +7,15 @@
 **Tech Stack:** JavaScript, Web Components, Firebase Auth/Firestore, Node test runner, Playwright y emuladores.
 **Spec:** `docs/superpowers/specs/2026-12-08-owner-editing-design.md`
 
+## Estado de ejecución
+- [x] Task 1 — b38cfcb: contrato y demo.
+- [x] Task 2 — b3e59de: Firebase de contenido.
+- [x] Task 3 — 1725094: edición atómica de gastos.
+- [x] Task 4 — 1f67fc5: formularios y flujos escritorio/móvil.
+- [x] Task 5 — documentación y revisión en `docs/superpowers/reviews/2026-12-08-owner-editing.md`.
+
+Corrección final: 8349381, contención agotada tratada como conflicto sin revocación falsa. Verificación: 141 pruebas, build y auditoría de producción correctos. Los checklists inferiores conservan el procedimiento original; el registro de revisión contiene los resultados observados. Sin push, merge ni despliegue.
+
 ## Global Constraints
 - Trabajar sobre `bbeta_0.2_navidad`, conservando tema, cartas y versionado de recursos. Sin nueva rama, merge, push o despliegue no solicitados.
 - Solo autor edita contenido; ambos miembros autorizados pueden marcar/desmarcar tareas, independientemente de quién las marcó.
