@@ -1,4 +1,6 @@
 import { seed } from './seed.js';
+import { assertUnchanged } from './editing.js';
+import { taskData, eventData, recipeData, text } from './validation.js';
 import { validateWish } from '../lib/wishes.js';
 import { dateKey, validDate } from '../lib/date.js';
 import { parseCents, getBalance } from '../lib/money.js';
@@ -95,6 +97,20 @@ export function createStore(storage) {
           if (!validDate(payload.date) || !['lunch', 'dinner'].includes(payload.slot)) throw new Error('Revisa el día y el turno del menú.');
           if (payload.recipeId) find(next.recipes, payload.recipeId);
           next.menu[payload.date] ??= {}; next.menu[payload.date][payload.slot] = payload.recipeId || ''; break;
+        }
+        case 'task/update':
+        case 'event/update':
+        case 'recipe/update':
+        case 'expense/update': {
+          const kind = type.split('/')[0], list = { task: 'tasks', event: 'events', recipe: 'recipes', expense: 'expenses' }[kind];
+          const item = find(next[list], payload.id);
+          if (item.profileId !== profileId) throw new Error('Solo el creador puede editar este elemento.');
+          assertUnchanged(kind, item, payload.expected);
+          if (kind === 'task') { const { done, ...fields } = taskData(payload); Object.assign(item, fields); }
+          if (kind === 'event') { const { attendance, ...fields } = eventData(payload); Object.assign(item, fields); }
+          if (kind === 'recipe') { const { ingredientsText, ...fields } = recipeData(payload); Object.assign(item, fields, { ingredients: ingredientsText.split('\n') }); }
+          if (kind === 'expense') Object.assign(item, { concept: text(payload.concept, 150, 'El concepto'), cents: parseCents(payload.amount) });
+          break;
         }
         case 'wish/add': next.wishes.push({ ...validateWish(payload), id: id(), profileId, createdAt: new Date().toISOString() }); break;
         case 'wish/update':

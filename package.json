@@ -10,7 +10,7 @@
     "start": "npm run build:demo && node scripts/serve.js",
     "start:lan": "npm run build:demo && node scripts/serve.js --lan",
     "pretest": "npm run build:demo",
-    "test": "node --test tests/wishes.test.js tests/store.test.js tests/date.test.js tests/money.test.js tests/server.test.js tests/build.test.js tests/deployment.test.js",
+    "test": "node --test tests/editing.test.js tests/wishes.test.js tests/store.test.js tests/date.test.js tests/money.test.js tests/server.test.js tests/build.test.js tests/deployment.test.js",
     "start:beta": "npm run build && node scripts/serve.js --dir dist",
     "deploy:beta": "npm run build && node scripts/deploy.js",
     "test:e2e": "playwright test",
