@@ -131,14 +131,32 @@ service cloud.firestore {
           && after.paidA == before.paidA + (isA ? delta : 0) && after.paidB == before.paidB + (isA ? 0 : delta)
           && after.paidA >= 0 && after.paidB >= 0 && after.paidA + after.paidB <= 9007199254740991;
       }
+      function expenseRemoved(cycleId, before, after) {
+        let expenseId = after.lastExpenseId;
+        let previous = get(expensePath(cycleId, expenseId)).data;
+        let isA = get(spacePath(spaceId)).data.profiles[0].id == request.auth.uid;
+        return before.status == 'open' && get(spacePath(spaceId)).data.activeCycleId == cycleId
+          && after.diff(before).affectedKeys().hasOnly(['paidA','paidB','count','lastExpenseId'])
+          && expenseId is string && expenseId.matches('[A-Za-z0-9_-]{1,128}')
+          && previous.profileId == request.auth.uid && previous.cents is int && previous.cents > 0
+          && !existsAfter(expensePath(cycleId, expenseId))
+          && before.count > 0 && after.count == before.count - 1
+          && after.paidA == before.paidA - (isA ? previous.cents : 0)
+          && after.paidB == before.paidB - (isA ? 0 : previous.cents)
+          && after.paidA is int && after.paidB is int && after.count is int
+          && after.paidA >= 0 && after.paidB >= 0;
+      }
       match /cycles/{cycleId} {
         allow create: if isMember(spaceId) && emptyCycle(request.resource.data)
           && get(spacePath(spaceId)).data.activeCycleId != cycleId && getAfter(spacePath(spaceId)).data.activeCycleId == cycleId
           && closedTogether(get(spacePath(spaceId)).data.activeCycleId, get(cyclePath(get(spacePath(spaceId)).data.activeCycleId)).data, getAfter(cyclePath(get(spacePath(spaceId)).data.activeCycleId)).data);
-        allow update: if isMember(spaceId) && (incremented(cycleId, resource.data, request.resource.data) || closedTogether(cycleId, resource.data, request.resource.data) || expenseEdited(cycleId, resource.data, request.resource.data));
+        allow update: if isMember(spaceId) && (incremented(cycleId, resource.data, request.resource.data) || closedTogether(cycleId, resource.data, request.resource.data) || expenseEdited(cycleId, resource.data, request.resource.data) || expenseRemoved(cycleId, resource.data, request.resource.data));
       }
       match /cycles/{cycleId}/expenses/{expenseId} {
         allow read: if isMember(spaceId);
+        allow delete: if isMember(spaceId) && resource.data.profileId == request.auth.uid
+          && getAfter(cyclePath(cycleId)).data.lastExpenseId == expenseId
+          && expenseRemoved(cycleId, get(cyclePath(cycleId)).data, getAfter(cyclePath(cycleId)).data);
         allow update: if isMember(spaceId) && resource.data.profileId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['concept','cents'])
           && getAfter(cyclePath(cycleId)).data.lastExpenseId == expenseId

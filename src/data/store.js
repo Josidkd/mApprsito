@@ -98,6 +98,13 @@ export function createStore(storage) {
           if (payload.recipeId) find(next.recipes, payload.recipeId);
           next.menu[payload.date] ??= {}; next.menu[payload.date][payload.slot] = payload.recipeId || ''; break;
         }
+        case 'expense/delete': {
+          const expense = find(next.expenses, payload.id);
+          if (expense.profileId !== profileId) throw new Error('Solo el creador puede eliminar este gasto.');
+          assertUnchanged('expense', expense, payload.expected);
+          next.expenses = next.expenses.filter(e => e.id !== payload.id);
+          break;
+        }
         case 'task/update':
         case 'event/update':
         case 'recipe/update':

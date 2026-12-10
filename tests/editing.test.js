@@ -35,6 +35,32 @@ test('event comments/attendance and recipe menu references survive content edits
   const recipe=s.getState().recipes[0];s.dispatch('recipe/update',{...recipe,title:'Pasta nueva',expected:{title:recipe.title,ingredients:recipe.ingredients,instructions:recipe.instructions,image:recipe.image,info:recipe.info}});
   assert.equal(s.getState().menu[dateKey()].lunch,'r1');
 });
+test('expense deletion is owner-only and removes exactly the confirmed current expense', () => {
+  const s = setup(), original = s.getState().expenses[0];
+  const payload = { id: original.id, expected: { concept: original.concept, cents: original.cents } };
+  s.dispatch('login', { profileId: 'sam' });
+  assert.throws(() => s.dispatch('expense/delete', payload), /creador/);
+  s.dispatch('login', { profileId: 'alex' });
+  assert.throws(() => s.dispatch('expense/delete', { ...payload, expected: { concept: original.concept, cents: 1 } }), /cambiado/);
+  assert.throws(() => s.dispatch('expense/delete', { id: original.id }), /cambiado|original/);
+  s.dispatch('expense/delete', payload);
+  assert.deepEqual(s.getState().expenses.map(e => e.id), ['g2']);
+  assert.equal(s.getState().expenses.reduce((sum,e) => sum + e.cents, 0), 3200);
+  assert.throws(() => s.dispatch('expense/delete', payload));
+  s.dispatch('login', { profileId: 'sam' });
+  const last = s.getState().expenses[0];
+  s.dispatch('expense/delete', { id: last.id, expected: { concept: last.concept, cents: last.cents } });
+  assert.deepEqual(s.getState().expenses, []);
+  assert.throws(() => s.dispatch('expense/settle'));
+  s.dispatch('expense/add', { concept: 'Nuevo ciclo vacío', amount: '5' });
+  assert.equal(s.getState().expenses[0].cents, 500);
+});
+test('expense deletion cannot alter settled demo history', () => {
+  const s = setup(), original = s.getState().expenses[0];
+  s.dispatch('expense/settle');
+  assert.throws(() => s.dispatch('expense/delete', { id: original.id, expected: { concept: original.concept, cents: original.cents } }));
+  assert.equal(s.getState().settlements[0].expenses[0].cents, 4850);
+});
 test('exhausted expense contention is a retry conflict rather than an authorization failure', async () => {
   const { expenseEditRetryable } = await import('../src/data/editing.js');
   const previous = { count: 1, paidA: 3000, paidB: 0, lastExpenseId: 'original' };

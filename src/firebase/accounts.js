@@ -66,6 +66,35 @@ export async function updateExpense(context, { id, expectedCycleId, expected, co
     }
   }
 }
+export async function deleteExpense(context, { id, expectedCycleId, expected }) {
+  const cycleRef = entityRef(context, 'cycles', expectedCycleId);
+  entityRef(context, 'cycles', id); // Validate the nested document ID with the shared guard.
+  const expenseRef = doc(cycleRef, 'expenses', id), rootRef = doc(context.db, 'spaces', context.spaceId);
+  const closed = () => Object.assign(new Error('Ese ciclo ya se liquidó. No se puede eliminar un gasto del historial.'), { code: 'cycle-changed' });
+  const missing = () => Object.assign(new Error('Ese gasto ya está borrado o no se encontró. Revisa las cuentas.'), { code: 'edit-conflict' });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let observed;
+    try { return await onlineTransaction(context, async tx => {
+      const root = await tx.get(rootRef), cycle = await tx.get(cycleRef), expense = await tx.get(expenseRef);
+      if (root.data()?.activeCycleId !== expectedCycleId || cycle.data()?.status !== 'open') throw closed();
+      if (!expense.exists()) throw missing();
+      const current = expense.data();
+      if (current.profileId !== context.uid) throw new Error('Solo el creador puede eliminar este gasto.');
+      assertUnchanged('expense', current, expected);
+      observed = cycle.data();
+      const key = root.data().profiles[0].id === context.uid ? 'paidA' : 'paidB';
+      tx.delete(expenseRef);
+      tx.update(cycleRef, { [key]: observed[key] - current.cents, count: observed.count - 1, lastExpenseId: id });
+    }); } catch (error) {
+      if (!observed || error.code !== 'permission-denied') throw error;
+      const root = await getDocFromServer(rootRef), cycle = await getDocFromServer(cycleRef), expense = await getDocFromServer(expenseRef);
+      if (root.data()?.activeCycleId !== expectedCycleId || cycle.data()?.status !== 'open') throw closed();
+      if (!expense.exists()) throw missing();
+      assertUnchanged('expense', expense.data(), expected);
+      if (!expenseEditRetryable(observed, cycle.data(), attempt)) throw error;
+    }
+  }
+}
 export async function settleCycle(context, { expectedCycleId }, operationId) {
   entityRef(context, 'cycles', expectedCycleId);
   const nextRef = entityRef(context, 'cycles', operationId);

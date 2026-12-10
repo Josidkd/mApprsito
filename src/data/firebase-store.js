@@ -3,10 +3,10 @@ import { createAuthController } from '../firebase/auth.js';
 import { createEvent, updateEvent, setAttendance, addComment } from '../firebase/events.js';
 import { createTask, updateTask, toggleTask } from '../firebase/tasks.js';
 import { createRecipe, updateRecipe, setMenu } from '../firebase/recipes.js';
-import { addExpense, updateExpense, settleCycle, historyPage, cycleExpenses } from '../firebase/accounts.js';
+import { addExpense, updateExpense, deleteExpense, settleCycle, historyPage, cycleExpenses } from '../firebase/accounts.js';
 import { createWish, updateWish, deleteWish } from '../firebase/wishes.js';
 import { getBalanceFromPaid } from '../lib/money.js';
-const actions = { 'expense/update': updateExpense, 'task/update': updateTask, 'event/update': updateEvent, 'recipe/update': updateRecipe, 'wish/add': createWish, 'wish/update': updateWish, 'wish/delete': deleteWish, 'expense/add': addExpense, 'expense/settle': settleCycle, 'recipe/add': createRecipe, 'menu/set': setMenu, 'event/add': createEvent, 'event/attendance': setAttendance, 'event/comment': addComment, 'task/add': createTask, 'task/toggle': toggleTask };
+const actions = { 'expense/delete': deleteExpense, 'expense/update': updateExpense, 'task/update': updateTask, 'event/update': updateEvent, 'recipe/update': updateRecipe, 'wish/add': createWish, 'wish/update': updateWish, 'wish/delete': deleteWish, 'expense/add': addExpense, 'expense/settle': settleCycle, 'recipe/add': createRecipe, 'menu/set': setMenu, 'event/add': createEvent, 'event/attendance': setAttendance, 'event/comment': addComment, 'task/add': createTask, 'task/toggle': toggleTask };
 const dataFields = () => ({ profiles: [], activeProfileId: null, events: [], tasks: [], recipes: [], wishes: [], menu: {}, expenses: [], settlements: [], currentCycle: null, historyHasMore: false });
 export function firebaseError(error) {
   if (error.code === 'permission-denied') return new Error('No tienes permiso para esta operación. Revisa tu autorización.');
