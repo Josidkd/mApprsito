@@ -1,0 +1,40 @@
+import test,{before,beforeEach,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {assertFails} from '@firebase/rules-unit-testing';
+import {doc,getDoc,updateDoc,serverTimestamp,Timestamp} from 'firebase/firestore';
+import {testEnvironment} from './helpers.js';
+import {seedSpace} from './provision-fixture.js';
+import {createTask,toggleTask} from '../../src/firebase/tasks.js';
+import {createEvent,setAttendance,addComment} from '../../src/firebase/events.js';
+import {createRecipe,setMenu} from '../../src/firebase/recipes.js';
+let env;before(async()=>{env=await testEnvironment();});beforeEach(async()=>{await env.clearFirestore();await seedSpace(env);});after(()=>env?.cleanup());
+const ctx=(uid,verified=true)=>({uid,spaceId:'marsito',db:env.authenticatedContext(uid,{email_verified:verified}).firestore()});
+const specs=[['task','tasks',createTask,{title:'Compra',description:'Pan'}],['event','events',createEvent,{title:'Plan',description:'Cena',date:'2026-12-10',time:'21:00',image:'',info:''}],['recipe','recipes',createRecipe,{title:'Sopa',ingredients:['Agua'],instructions:'Hervir',image:'',info:''}]];
+for(const [kind,list,create,payload]of specs)test(`${kind} rules allow owner content edits but reject foreign edits and metadata forgery`,async()=>{
+ const a=ctx('alice'),b=ctx('bob');await create(a,payload,'editable');const ref=c=>doc(c.db,'spaces/marsito',list,'editable');
+ await updateDoc(ref(a),{title:'Corregido'});assert.equal((await getDoc(ref(b))).data().title,'Corregido');
+ for(const c of [b,ctx('stranger'),ctx('alice',false),{db:env.unauthenticatedContext().firestore()}])await assertFails(updateDoc(ref(c),{title:'Robado'}));
+ for(const patch of [{profileId:'bob'},{createdAt:Timestamp.fromMillis(0)},{extra:true},{title:' '},{title:'x'.repeat(161)}])await assertFails(updateDoc(ref(a),patch));
+ if(kind==='event')for(const patch of [{date:'no'},{time:'99:99'},{image:'javascript:alert(1)'},{attendance:{bob:'yes'},title:'Mix'}])await assertFails(updateDoc(ref(a),patch));
+ if(kind==='recipe')for(const patch of [{ingredientsText:''},{ingredientsText:'x'.repeat(201)},{info:'javascript:alert(1)'}])await assertFails(updateDoc(ref(a),patch));
+ if(kind==='task')await assertFails(updateDoc(ref(b),{done:true,title:'Mix'}));
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'betaMembers/alice'),{enabled:false}));await assertFails(updateDoc(ref(a),{title:'No'}));
+});
+test('transactional content edits detect stale originals while shared task status remains independent',async()=>{
+ const {updateTask}=await import('../../src/firebase/tasks.js');const a=ctx('alice'),b=ctx('bob');
+ const original={title:'Compra',description:'Pan'};await createTask(a,original,'task');await toggleTask(b,{id:'task'});
+ await updateTask(a,{id:'task',expected:original,title:'Compra nueva',description:'Leche'});
+ const ref=doc(a.db,'spaces/marsito/tasks/task');assert.equal((await getDoc(ref)).data().done,true);await toggleTask(b,{id:'task'});assert.equal((await getDoc(ref)).data().done,false);
+ await assert.rejects(updateTask(a,{id:'task',expected:original,title:'Viejo',description:'Pan'}),/cambiado/i);
+ await assert.rejects(updateTask(b,{id:'task',expected:{title:'Compra nueva',description:'Leche'},title:'Ajeno',description:'No'}),/creador/i);
+ const expected={title:'Compra nueva',description:'Leche'};
+ const results=await Promise.allSettled(['Una','Otra'].map(title=>updateTask(a,{id:'task',expected,title,description:'Pan'})));assert.equal(results.filter(x=>x.status==='fulfilled').length,1);assert.match(results.find(x=>x.status==='rejected').reason.message,/cambiado/);
+});
+test('event and recipe edits retain comments, attendance and menu references',async()=>{
+ const {updateEvent}=await import('../../src/firebase/events.js');const {updateRecipe}=await import('../../src/firebase/recipes.js');const a=ctx('alice'),b=ctx('bob');
+ const event={title:'Plan',description:'Cena',date:'2026-12-10',time:'21:00',image:'',info:''};await createEvent(a,event,'plan');
+ await setAttendance(b,{id:'plan',answer:'yes'});await addComment(b,{id:'plan',text:'Hola'},'comment');await updateEvent(a,{...event,id:'plan',expected:event,title:'Plan nuevo'});
+ assert.equal((await getDoc(doc(a.db,'spaces/marsito/events/plan'))).data().attendance.bob,'yes');assert.equal((await getDoc(doc(a.db,'spaces/marsito/events/plan/comments/comment'))).data().text,'Hola');
+ const recipe={title:'Sopa',ingredients:['Agua'],instructions:'Hervir',image:'',info:''};await createRecipe(a,recipe,'soup');await setMenu(b,{date:'2026-12-10',slot:'lunch',recipeId:'soup'});await updateRecipe(a,{...recipe,id:'soup',expected:recipe,title:'Caldo',ingredients:['Agua','Sal']});
+ assert.equal((await getDoc(doc(a.db,'spaces/marsito/recipes/soup'))).data().ingredientsText,'Agua\nSal');assert.equal((await getDoc(doc(b.db,'spaces/marsito/menu/2026-12-10'))).data().lunch,'soup');
+});

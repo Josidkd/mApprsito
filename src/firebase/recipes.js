@@ -1,9 +1,11 @@
 import { doc } from 'firebase/firestore';
+import { updateOwnedEntity } from './editing.js';
 import { recipeData, civilDate } from '../data/validation.js';
 import { createEntity, entityRef, onlineTransaction } from './operations.js';
 export async function createRecipe(context, payload, operationId) {
   return createEntity(context, entityRef(context, 'recipes', operationId), recipeData(payload));
 }
+export function updateRecipe(context, payload) { return updateOwnedEntity(context, 'recipe', payload, recipeData(payload)); }
 export async function setMenu(context, { date, slot, recipeId }) {
   civilDate(date);
   if (!['lunch', 'dinner'].includes(slot)) throw new Error('Turno del menú no válido.');
