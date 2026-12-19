@@ -21,6 +21,12 @@ Aplicación compartida para dos personas en **HTML5, CSS, JavaScript vanilla y W
 - Si el mismo contenido cambia en otra sesión mientras editas, se avisa sin sobrescribirlo ni perder el formulario. Cancela y reabre para revisar la versión actual. Una liquidación desde otra sesión también impide guardar un gasto del ciclo ya cerrado.
 - Estas mejoras requieren publicar el build y las reglas de esta rama. Un commit local no modifica la web alojada.
 
+## Orden y colores en cuentas
+
+Los gastos del ciclo actual y de los ciclos liquidados se muestran **del más nuevo al más antiguo por fecha de alta**. Los ciclos también aparecen del último liquidado al primero. Editar un concepto o importe no cambia su posición. El primer perfil conserva coral y el segundo verde en el borde, nombre y pictograma del pagador; la leyenda y el nombre permanecen visibles para no depender solo del color, independientemente de quién esté logado.
+
+No se reescriben los datos ni el historial para ordenar. Cuando dos altas tienen la misma precisión de fecha disponible, se usa el ID como desempate estable. Para demos antiguas sin fecha de alta se conserva su orden de inserción conocido, del último al primero, sin inventar horas; los nuevos gastos demo sí guardan esa fecha. Los registros con fecha conocida aparecen antes que esos ejemplos antiguos.
+
 ## Logo y navegador móvil
 
 El logo aparece centrado en el acceso móvil y en la barra superior al iniciar sesión; conserva perfil, botón Salir y navegación inferior. En escritorio se mantiene en la barra lateral. La metadata `theme-color` solicita `#182d32`, el verde oscuro predominante, para la barra del navegador. La decisión final depende del navegador y del modo utilizado; no se garantiza que incógnito, iOS u otros navegadores lo respeten.
