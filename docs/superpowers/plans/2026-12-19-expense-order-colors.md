@@ -7,6 +7,12 @@
 **Tech Stack:** JavaScript, CSS, Web Components, Node test, Playwright y emuladores Firebase.
 **Spec:** `docs/superpowers/specs/2026-12-19-expense-order-colors-design.md`
 
+## Estado de ejecución
+- [x] Task 1 — 45203d5: orden no mutante, tonos y timestamp demo.
+- [x] Task 2 — 455dbfb: vista actual/histórica, colores e integración.
+
+Verificación: 180 pruebas, build/auditoría producción/diff-check correctos. Revisión propia y decisiones en `docs/superpowers/reviews/2026-12-19-expense-order-colors.md`. Checklists inferiores conservan el procedimiento original. Sin push, merge ni despliegue.
+
 ## Global Constraints
 - `bbeta_0.2_navidad`; no publicación, push o merge implícitos. Sin nuevas dependencias, índices ni migración financiera.
 - Orden fijo newest-first por alta, no por fecha civil/edición ni orden del snapshot.
