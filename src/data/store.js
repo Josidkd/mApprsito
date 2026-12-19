@@ -128,7 +128,7 @@ export function createStore(storage) {
           else next.wishes = next.wishes.filter(w => w.id !== payload.id);
           break;
         }
-        case 'expense/add': next.expenses.push({ id: id(), profileId, concept: required(payload.concept, 'El concepto'), cents: parseCents(payload.amount), date: dateKey() }); break;
+        case 'expense/add': next.expenses.push({ id: id(), profileId, concept: required(payload.concept, 'El concepto'), cents: parseCents(payload.amount), date: dateKey(), createdAt: new Date().toISOString() }); break;
         case 'expense/settle': {
           if (!next.expenses.length) throw new Error('No hay gastos que liquidar.');
           next.settlements.push({ id: id(), createdAt: new Date().toISOString(), expenses: copy(next.expenses), profiles: copy(next.profiles), balance: getBalance(next.expenses, next.profiles) }); next.expenses = []; break;
